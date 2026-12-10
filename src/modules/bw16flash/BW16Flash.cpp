@@ -18,7 +18,7 @@
 static const uint8_t ACK = 0x06, NAK = 0x15;
 static const uint32_t BAUDS[] = {115200, 128000,  153600,  230400,  380400,  460800,
                                   500000, 921600,  1000000, 1382400, 1444400, 1500000};
-static const uint32_t T_RST_LOW = 50, T_DL_HOLD = 50, T_AFTER = 50;
+static const uint32_t T_RST_LOW = 50, T_DL_HOLD = 50, T_AFTER = 100;
 
 BW16Flash bw16flash;
 
@@ -52,13 +52,13 @@ void BW16FlashSrc::close() {
 void BW16Flash::begin(Log log) {
     log_ = log;
     err = "";
-    rst_ = BW16_FLASH_RST_PIN;
-    dl_ = BW16_FLASH_DL_PIN;
+    rst_ = bruceConfigPins.bw16flash_bus.rst; // diatur dari menu BW16 Flasher > Pin RST/DL
+    dl_ = bruceConfigPins.bw16flash_bus.dl;
     rx_ = bruceConfigPins.uart_bus.rx;
     tx_ = bruceConfigPins.uart_bus.tx;
 
     if (rst_ < 0 || dl_ < 0) {
-        err = "Pin RST/DL belum di-set (BW16_FLASH_RST_PIN / BW16_FLASH_DL_PIN)";
+        err = "Pin RST/DL belum di-set (menu BW16 Flasher > Pin RST/DL)";
         return;
     }
     if (rx_ < 0 || tx_ < 0) {

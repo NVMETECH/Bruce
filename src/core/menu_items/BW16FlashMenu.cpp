@@ -1,5 +1,7 @@
 #include "BW16FlashMenu.h"
+#include <core/configPins.h>
 #include <core/display.h>
+#include <core/settings.h>
 #include <core/mykeyboard.h>
 #include <core/sd_functions.h>
 #include <core/utils.h>
@@ -48,6 +50,43 @@ void BW16FlashMenu::chooseBaud() {
 void BW16FlashMenu::chooseAddr() {
     String s = hex_keyboard(String(addr, HEX), 8, "Alamat tulis (hex, mis. 6000):");
     if (s.length()) addr = strtoul(s.c_str(), nullptr, 16);
+    optionsMenu();
+}
+
+// Pilih satu nomor GPIO dari daftar (-1 = tidak dipakai). Mengembalikan pilihan, atau nilai lama kalau dibatalkan.
+int BW16FlashMenu::pickPin(const String &title, int current) {
+    int sel = current;
+    std::vector<Option> opts;
+    for (int i = -1; i <= (int)GPIO_NUM_MAX; i++) {
+        opts.push_back({String(i), [i, &sel]() { sel = i; }});
+    }
+    loopOptions(opts, MENU_TYPE_SUBMENU, title.c_str(), current + 1, false);
+    return sel;
+}
+
+// Atur pin RST + DL(PA7) sendiri; disimpan ke file config pin Bruce (bruce pins config).
+void BW16FlashMenu::pinsMenu() {
+    int rst = bruceConfigPins.bw16flash_bus.rst;
+    int dl = bruceConfigPins.bw16flash_bus.dl;
+    bool done = false;
+    while (!done) {
+        std::vector<Option> opts = {
+            {"RST = " + String(rst), [&]() { rst = pickPin("Pin RST (ke RST/EN BW16)", rst); }},
+            {"DL  = " + String(dl),  [&]() { dl = pickPin("Pin DL (ke PA7 BW16)", dl); }      },
+            {"Simpan",
+             [&]() {
+                 if (rst >= 0 && rst == dl) {
+                     displayError("RST dan DL tidak boleh sama", true);
+                     return;
+                 }
+                 bruceConfigPins.setBW16FlashPins(BruceConfigPins::BW16FlashPins(rst, dl));
+                 displaySuccess("Pin tersimpan", true);
+                 done = true;
+             }                                                                                },
+            {"Kembali",              [&]() { done = true; }                                   },
+        };
+        loopOptions(opts, MENU_TYPE_SUBMENU, "Pin RST/DL");
+    }
     optionsMenu();
 }
 
@@ -106,6 +145,13 @@ void BW16FlashMenu::optionsMenu() {
         {String(withVerify ? "[x]" : "[ ]") + " Verifikasi",        [this]() { toggleVerify(); }},
         {"Baud: " + String(baud),                                   [this]() { chooseBaud(); }},
         {"Alamat: 0x" + String(addr, HEX),                          [this]() { chooseAddr(); }},
+        {"Pin RST/DL (" + String(bruceConfigPins.bw16flash_bus.rst) + "/" +
+             String(bruceConfigPins.bw16flash_bus.dl) + ")",
+         [this]() { pinsMenu(); }                                                                },
+        {"Pin UART TX/RX", [this]() {
+             setUARTPinsMenu(bruceConfigPins.uart_bus);
+             optionsMenu();
+         }                                                                                       },
     };
     addOptionToMainMenu();
     loopOptions(options, MENU_TYPE_SUBMENU, "BW16 Flasher");

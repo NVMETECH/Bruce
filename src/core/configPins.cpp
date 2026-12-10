@@ -240,6 +240,14 @@ void BruceConfigPins::fromJson(JsonObject obj) {
         count++;
         log_e("Fail");
     }
+#if defined(BW16FLASH_ENABLED)
+    // opsional: config lama belum punya key ini, jadi tidak dihitung sebagai gagal
+    if (!root["bw16flash_bus"].isNull()) {
+        bw16flash_bus.fromJson(root["bw16flash_bus"].as<JsonObject>());
+        if (bw16flash_bus.rst < 0 || bw16flash_bus.rst > GPIO_PIN_COUNT) bw16flash_bus.rst = -1;
+        if (bw16flash_bus.dl < 0 || bw16flash_bus.dl > GPIO_PIN_COUNT) bw16flash_bus.dl = -1;
+    }
+#endif
     if (!root["badusb_bus"].isNull()) {
         badusb_bus.fromJson(root["badusb_bus"].as<JsonObject>());
     } else {
@@ -317,6 +325,10 @@ void BruceConfigPins::toJson(JsonObject obj) const {
     uart_bus.toJson(_uart);
     JsonObject _gps = root["GPS_bus"].to<JsonObject>();
     gps_bus.toJson(_gps);
+#if defined(BW16FLASH_ENABLED)
+    JsonObject _bw16f = root["bw16flash_bus"].to<JsonObject>();
+    bw16flash_bus.toJson(_bw16f);
+#endif
     JsonObject _badusb = root["badusb_bus"].to<JsonObject>();
     badusb_bus.toJson(_badusb);
     JsonObject _spkr = root["speaker_bus"].to<JsonObject>();
@@ -499,6 +511,15 @@ void BruceConfigPins::setUARTPins(UARTPins value) {
     validateUARTPins(value);
     saveFile();
 }
+#if defined(BW16FLASH_ENABLED)
+void BruceConfigPins::setBW16FlashPins(BW16FlashPins value) {
+    if (value.rst < 0 || value.rst > GPIO_PIN_COUNT) value.rst = -1;
+    if (value.dl < 0 || value.dl > GPIO_PIN_COUNT) value.dl = -1;
+    bw16flash_bus = value;
+    saveFile();
+}
+#endif
+
 void BruceConfigPins::validateSpiPins(SPIPins value) {
     if (value.sck < 0 || value.sck > GPIO_PIN_COUNT) value.sck = GPIO_NUM_NC;
     if (value.miso < 0 || value.miso > GPIO_PIN_COUNT) value.miso = GPIO_NUM_NC;

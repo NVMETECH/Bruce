@@ -26,6 +26,8 @@ private:
     void chooseBaud();
     void chooseAddr();
     void runFlash();
+    void pinsMenu();
+    int pickPin(const String &title, int current);
 };
 
 #endif

@@ -56,6 +56,25 @@ public:
         }
     };
 
+    // Pin RST + DL(PA7) untuk BW16 Flasher. Bisa diubah dari menu BW16 Flasher > Pin RST/DL.
+    // Default diambil dari flag build BW16_FLASH_RST_PIN / BW16_FLASH_DL_PIN (kalau ada).
+    struct BW16FlashPins {
+        int rst = -1;
+        int dl = -1;
+
+        BW16FlashPins(int rst = -1, int dl = -1) : rst(rst), dl(dl) {}
+
+        void fromJson(JsonObject obj) {
+            rst = obj["rst"] | rst;
+            dl = obj["dl"] | dl;
+        }
+
+        void toJson(JsonObject obj) const {
+            obj["rst"] = rst;
+            obj["dl"] = dl;
+        }
+    };
+
     struct I2CPins {
         gpio_num_t sda = GPIO_NUM_NC;
         gpio_num_t scl = GPIO_NUM_NC;
@@ -232,6 +251,15 @@ public:
     UARTPins gps_bus;
     // BadUSB CH9329 UART (used on devices without native USB-OTG)
     UARTPins badusb_bus;
+#if defined(BW16FLASH_ENABLED)
+#ifndef BW16_FLASH_RST_PIN
+#define BW16_FLASH_RST_PIN -1
+#endif
+#ifndef BW16_FLASH_DL_PIN
+#define BW16_FLASH_DL_PIN -1
+#endif
+    BW16FlashPins bw16flash_bus = {BW16_FLASH_RST_PIN, BW16_FLASH_DL_PIN};
+#endif
 
     // Screen Rotation
     int rotation = ROTATION > 1 ? 3 : 1;
@@ -297,6 +325,9 @@ public:
     void setSpiPins(SPIPins value);
     void setI2CPins(I2CPins value);
     void setUARTPins(UARTPins value);
+#if defined(BW16FLASH_ENABLED)
+    void setBW16FlashPins(BW16FlashPins value);
+#endif
     void validateSpiPins(SPIPins value);
     void validateI2CPins(I2CPins value);
     void validateUARTPins(UARTPins value);
