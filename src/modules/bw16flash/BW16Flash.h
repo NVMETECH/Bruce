@@ -65,6 +65,7 @@ private:
     HardwareSerial s_{1}; // UART1 khusus flasher (terpisah dari bw16Serial milik modul "BW16 5G")
     int rx_ = -1, tx_ = -1, rst_ = -1, dl_ = -1;
     uint32_t cur_ = 115200;
+    bool i2cPaused_ = false; // true = sys_i2c dijeda karena pin UART flasher sama dengan SDA/SCL
     Log log_;
 
     void flushRx();

@@ -82,12 +82,18 @@ void _post_setup_gpio() {
     hal_bright_attach(TFT_BL);
     hal_bright_set(TFT_BL, 100); // Full brightness initially
 }
+static bool lastCharging = false;
+static int lastBattery = 50;
+
 bool isCharging() {
     // PPM.disableBatterPowerPath();
-    return hal_pmic_is_charging();
+    // Selama polling dijeda (BW16 Flasher memakai pin 47/48 sebagai UART), jangan sentuh I2C PMIC.
+    if (sysI2CPollingPaused) return lastCharging;
+    lastCharging = hal_pmic_is_charging();
+    return lastCharging;
 }
 
-int getBattery() {
+static int readBattery() {
     int voltage = hal_pmic_get_batt_voltage_mv();
     int percent = (voltage - 3300) * 100 / (float)(4150 - 3350);
 
@@ -102,6 +108,12 @@ int getBattery() {
     if (hal_pmic_is_charge_done()) { percent = 100; }
 
     return percent;
+}
+
+int getBattery() {
+    if (sysI2CPollingPaused) return lastBattery; // pakai nilai terakhir, I2C sedang dijeda
+    lastBattery = readBattery();
+    return lastBattery;
 }
 
 /*********************************************************************

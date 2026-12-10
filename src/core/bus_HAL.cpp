@@ -180,6 +180,8 @@ bool __attribute__((weak)) releaseBoardI2CBus(TwoWire *wire) {
     return false;
 }
 
+volatile bool sysI2CPollingPaused = false;
+
 void setSysI2CBus(TwoWire *wire) { sysWire = wire; }
 
 TwoWire *getSysI2CBus() {

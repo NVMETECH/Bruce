@@ -1,5 +1,7 @@
 #include "BW16Flash.h"
 #include "bw16flash_bootdata.h"
+#include <Wire.h>
+#include <core/bus_HAL.h>
 #include <core/configPins.h>
 #include <globals.h>
 
@@ -66,6 +68,19 @@ void BW16Flash::begin(Log log) {
         return;
     }
 
+    // Pin UART bentrok dengan I2C sistem (mis. Smoochiee: SDA 47 / SCL 48 ke PMIC)? Jeda polling
+    // baterai dan lepas Wire dulu, supaya UART ke BW16 tidak bertabrakan dengan trafik I2C.
+    {
+        const auto &si = bruceConfigPins.sys_i2c;
+        bool clash = (rx_ == si.sda || rx_ == si.scl || tx_ == si.sda || tx_ == si.scl);
+        if (clash) {
+            sysI2CPollingPaused = true;
+            delay(20); // beri waktu transaksi I2C yang sedang jalan selesai
+            getSysI2CBus()->end();
+            i2cPaused_ = true;
+        }
+    }
+
     pinMode(dl_, INPUT); // high-Z: PA7 juga LOG_TX BW16, jangan di-drive saat UART jalan
     pinMode(rst_, OUTPUT);
     digitalWrite(rst_, HIGH);
@@ -76,6 +91,12 @@ void BW16Flash::begin(Log log) {
 
 void BW16Flash::end() {
     s_.end();
+    if (i2cPaused_) {
+        // kembalikan I2C sistem ke SDA/SCL-nya dan lanjutkan polling baterai
+        getSysI2CBus()->begin(bruceConfigPins.sys_i2c.sda, bruceConfigPins.sys_i2c.scl);
+        sysI2CPollingPaused = false;
+        i2cPaused_ = false;
+    }
     if (rst_ >= 0) pinMode(rst_, INPUT);
     if (dl_ >= 0) pinMode(dl_, INPUT);
 }

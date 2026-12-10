@@ -22,6 +22,10 @@
 // the default (&Wire1).
 void setSysI2CBus(TwoWire *wire);
 
+// Diset true sementara (mis. oleh BW16 Flasher) saat pin sys_i2c dipakai fungsi lain (UART).
+// Board yang polling PMIC/baterai lewat sys_i2c harus berhenti menyentuh bus selama flag ini true.
+extern volatile bool sysI2CPollingPaused;
+
 // Returns the TwoWire instance currently wired to sys_i2c.
 TwoWire *getSysI2CBus();
 
