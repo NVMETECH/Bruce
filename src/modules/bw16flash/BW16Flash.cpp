@@ -158,6 +158,35 @@ void BW16Flash::resetBoard() {
     pinMode(dl_, INPUT);
 }
 
+String BW16Flash::diagnose() {
+    auto countRx = [&](uint32_t ms) {
+        size_t n = 0;
+        uint32_t t = millis();
+        while (millis() - t < ms) {
+            while (s_.available()) {
+                s_.read();
+                n++;
+            }
+            delay(5);
+        }
+        return n;
+    };
+    // 1) boot normal (PA7 HIGH): BW16 harus mengirim log boot ke RX kita
+    flushRx();
+    resetBoard();
+    size_t nNormal = countRx(1500);
+    // 2) download mode, lalu kirim CMD_XMD (0x07) dan tunggu ACK
+    enterDownload();
+    size_t nDl = countRx(200);
+    uint8_t one = 7;
+    bool ack = cmd(&one, 1, ACK, 2000);
+    String r = "RX boot normal: " + String((unsigned)nNormal) + "B\n";
+    r += "RX di DL mode: " + String((unsigned)nDl) + "B\n";
+    r += String("ACK XMD: ") + (ack ? "YA" : "TIDAK") + "\n";
+    r += "RST=" + String(rst_) + " DL=" + String(dl_) + " RX=" + String(rx_) + " TX=" + String(tx_);
+    return r;
+}
+
 /* ---------- protokol AmebaD ---------- */
 bool BW16Flash::setBaud(uint32_t b) {
     if (cur_ == b) return true;

@@ -90,6 +90,22 @@ void BW16FlashMenu::pinsMenu() {
     optionsMenu();
 }
 
+void BW16FlashMenu::runDiag() {
+    drawMainBorderWithTitle("Tes koneksi BW16");
+    tft.setTextSize(FM);
+    tft.drawCentreString("Menguji...", tftWidth / 2, tftHeight / 2 - 10, 1);
+    bw16flash.begin([&](const String &s) { log_i("%s", s.c_str()); });
+    if (!bw16flash.isReady()) {
+        displayError(bw16flash.err.isEmpty() ? "Pin belum di-set" : bw16flash.err, true);
+        bw16flash.end();
+        return;
+    }
+    String r = bw16flash.diagnose();
+    bw16flash.resetBoard();
+    bw16flash.end();
+    displaySuccess(r, true);
+}
+
 void BW16FlashMenu::runFlash() {
     FS *fs = nullptr;
     if (!getFsStorage(fs) || fs == nullptr) return;
@@ -141,6 +157,7 @@ void BW16FlashMenu::optionsMenu() {
     options.clear();
     options = {
         {"Pilih & Flash .bin", [this]() { runFlash(); }                                   },
+        {"Tes koneksi",        [this]() { runDiag(); }                                    },
         {String(withBoot ? "[x]" : "[ ]") + " Sertakan bootloader", [this]() { toggleBoot(); }},
         {String(withVerify ? "[x]" : "[ ]") + " Verifikasi",        [this]() { toggleVerify(); }},
         {"Baud: " + String(baud),                                   [this]() { chooseBaud(); }},

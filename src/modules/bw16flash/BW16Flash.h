@@ -44,6 +44,7 @@ public:
     void begin(Log log);
     void end();
 
+    String diagnose();    // tes koneksi: RX saat boot normal + ACK saat download mode
     void enterDownload(); // reset + segera tahan PA7 LOW = download mode
     void resetBoard();    // reset dengan PA7 HIGH = boot normal
 
