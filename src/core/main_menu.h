@@ -22,6 +22,9 @@
 #if defined(BW16_ENABLED)
 #include "menu_items/BW16Menu.h"
 #endif
+#if defined(BW16FLASH_ENABLED)
+#include "menu_items/BW16FlashMenu.h"
+#endif
 #include "menu_items/WireToolsMenu.h"
 class MainMenu {
 public:
@@ -41,6 +44,9 @@ public:
     WifiMenu wifiMenu;
 #if defined(BW16_ENABLED)
     BW16Menu bw16Menu;
+#endif
+#if defined(BW16FLASH_ENABLED)
+    BW16FlashMenu bw16FlashMenu;
 #endif
 #if !defined(LITE_VERSION)
     LoRaMenu loraMenu;

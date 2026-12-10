@@ -9,6 +9,9 @@ MainMenu::MainMenu() {
 #if defined(BW16_ENABLED)
         &bw16Menu,
 #endif
+#if defined(BW16FLASH_ENABLED)
+        &bw16FlashMenu,
+#endif
         &bleMenu,
         &rfMenu,
         &nrf24Menu,
